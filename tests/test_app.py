@@ -33,6 +33,7 @@ def test_has_placeholder_tabs_for_planned_modules(app):
     labels = [tab.label for tab in app.tabs]
     assert labels[0] == "1 · Financing portfolio"
     assert labels[1] == "2 · Interest rates"
+    assert labels[2] == "3 · Covenants"
     assert len(labels) == 6
 
 
@@ -62,3 +63,9 @@ def test_without_swap_floating_share_is_unhedged(app):
     metrics = {m.label: m.value for m in app.metric}
     assert metrics["Floating share of debt"] == "40%"
     assert metrics["Swap fixed rate"] == "no swap"
+
+
+def test_covenant_tab_shows_breach_probability(app):
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Leverage 2026Q4"] == "2.37x"
+    assert metrics["Breach probability (any test)"].endswith("%")

@@ -5,6 +5,13 @@ real company or bank.
 """
 
 from treasury_cockpit.business_calendar import BusinessDayConvention, adjust, is_business_day
+from treasury_cockpit.covenants import (
+    Covenant,
+    SimulationSettings,
+    base_case,
+    load_covenants,
+    simulate,
+)
 from treasury_cockpit.daycount import DayCount, year_fraction
 from treasury_cockpit.hedging import InterestRateSwap, par_swap_rate, swap_pv, swap_schedule
 from treasury_cockpit.instruments import (
@@ -37,6 +44,7 @@ from treasury_cockpit.yield_curve import (
 __all__ = [
     "Amortization",
     "BusinessDayConvention",
+    "Covenant",
     "DayCount",
     "FixedRate",
     "FloatingRate",
@@ -48,16 +56,19 @@ __all__ = [
     "RateType",
     "RefinancingRisk",
     "RevolvingCreditFacility",
+    "SimulationSettings",
     "YieldCurve",
     "accrued_by_month",
     "adjust",
     "analyse_interest",
+    "base_case",
     "build_portfolio_schedule",
     "build_schedule",
     "euribor_forward_provider",
     "fit_nss",
     "flat_rate_provider",
     "is_business_day",
+    "load_covenants",
     "load_curve_csv",
     "load_portfolio",
     "maturity_profile",
@@ -65,10 +76,11 @@ __all__ = [
     "portfolio_to_frame",
     "rate_scenarios",
     "refinancing_risk",
+    "simulate",
     "swap_pv",
     "swap_schedule",
     "write_interest_report",
     "year_fraction",
 ]
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"

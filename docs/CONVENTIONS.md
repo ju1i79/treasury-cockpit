@@ -72,6 +72,18 @@ which matters when comparing floating and fixed funding costs.
 * **Interest expense:** accrual basis, period interest spread over calendar months by days.
 * **Scenarios:** parallel shift of the zero curve; the Euribor basis stays constant.
 
+## Covenants (Module 3)
+
+* **Test dates:** quarter ends, LTM basis (sum of the last four quarters).
+* **Net debt** = gross financial debt - cash. Swaps, leases and pensions are excluded
+  (simplified definition; real facility agreements define this in detail).
+* **Net interest** = interest and fees on financial debt including swap net payments;
+  interest income on cash is ignored (conservative).
+* **Refinancing:** repayments are assumed refinanced on the payment date at the 5-year
+  forward rate plus 150 bp, so gross debt stays constant and net debt is driven by cash flow.
+* **Headroom:** share by which LTM EBITDA can fall before the covenant breaks.
+* **No equity cure, no covenant reset:** a simulated breach is counted as a breach.
+
 ## Not yet modelled (planned)
 
 * Margin ratchets linked to Net Debt/EBITDA – Phase 2/3
