@@ -56,6 +56,25 @@ which matters when comparing floating and fixed funding costs.
 * RCF headroom counts as liquidity only if the facility matures more than 12 months
   after the reporting date.
 
+## Yield curve and interest rate risk (Module 2)
+
+* **Curve:** ECB euro area government curve, AAA issuers (`G_N_A`). Spot rates are
+  continuously compounded; time in ACT/365F years from the curve date.
+* **Forward rates:** simple money market forwards, ACT/360:
+  `F = (DF(t1) / DF(t2) − 1) / (days / 360)`.
+* **Euribor projection:** `Euribor_fwd = F_gov(fixing value date, + tenor) + basis`, basis
+  calibrated per tenor to the current fixing (latest ECB monthly average, because daily
+  fixings are licensed by EMMI). Fixings on or before the curve date use the current fixing.
+* **Discounting:** on the government curve. Market practice for collateralised swaps is
+  ESTR discounting; the difference is small for hedge sizing and is accepted here.
+* **Swap:** fixed leg annual 30/360, floating leg 6M Euribor semi-annual ACT/360, no floor,
+  Modified Following, accrual on adjusted dates.
+* **Interest expense:** accrual basis, period interest spread over calendar months by days.
+* **Scenarios:** parallel shift of the zero curve; the Euribor basis stays constant.
+
 ## Not yet modelled (planned)
 
 * Margin ratchets linked to Net Debt/EBITDA – Phase 2/3
+* Floor on the hedged loan vs. no floor on the swap: mismatch only matters below 0 %
+  Euribor and is ignored in the scenarios.
+* Non-parallel scenarios (steepening, flattening) and historical VaR.

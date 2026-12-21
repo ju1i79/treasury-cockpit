@@ -6,6 +6,7 @@ real company or bank.
 
 from treasury_cockpit.business_calendar import BusinessDayConvention, adjust, is_business_day
 from treasury_cockpit.daycount import DayCount, year_fraction
+from treasury_cockpit.hedging import InterestRateSwap, par_swap_rate, swap_pv, swap_schedule
 from treasury_cockpit.instruments import (
     Amortization,
     FixedRate,
@@ -16,12 +17,21 @@ from treasury_cockpit.instruments import (
     RateType,
     RevolvingCreditFacility,
 )
+from treasury_cockpit.interest import accrued_by_month, analyse_interest, rate_scenarios
 from treasury_cockpit.maturity import RefinancingRisk, maturity_profile, refinancing_risk
 from treasury_cockpit.portfolio import load_portfolio, portfolio_to_frame
+from treasury_cockpit.reporting import write_interest_report
 from treasury_cockpit.schedule import (
     build_portfolio_schedule,
     build_schedule,
     flat_rate_provider,
+)
+from treasury_cockpit.yield_curve import (
+    NelsonSiegelSvensson,
+    YieldCurve,
+    euribor_forward_provider,
+    fit_nss,
+    load_curve_csv,
 )
 
 __all__ = [
@@ -33,19 +43,32 @@ __all__ = [
     "Frequency",
     "Instrument",
     "InstrumentType",
+    "InterestRateSwap",
+    "NelsonSiegelSvensson",
     "RateType",
     "RefinancingRisk",
     "RevolvingCreditFacility",
+    "YieldCurve",
+    "accrued_by_month",
     "adjust",
+    "analyse_interest",
     "build_portfolio_schedule",
     "build_schedule",
+    "euribor_forward_provider",
+    "fit_nss",
     "flat_rate_provider",
     "is_business_day",
+    "load_curve_csv",
     "load_portfolio",
     "maturity_profile",
+    "par_swap_rate",
     "portfolio_to_frame",
+    "rate_scenarios",
     "refinancing_risk",
+    "swap_pv",
+    "swap_schedule",
+    "write_interest_report",
     "year_fraction",
 ]
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"

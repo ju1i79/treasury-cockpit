@@ -16,12 +16,14 @@ from pathlib import Path
 from treasury_cockpit.charts import maturity_profile_chart
 from treasury_cockpit.maturity import maturity_profile, refinancing_risk
 from treasury_cockpit.portfolio import load_portfolio
-from treasury_cockpit.schedule import build_portfolio_schedule, flat_rate_provider
+from treasury_cockpit.schedule import build_portfolio_schedule
+from treasury_cockpit.yield_curve import (
+    euribor_forward_provider,
+    load_curve_csv,
+    load_euribor_csv,
+)
 
 ROOT = Path(__file__).resolve().parents[1]
-
-# Flat Euribor assumptions until the yield curve module (Module 2) is available.
-RATE_ASSUMPTIONS = {"EURIBOR_3M": 0.0205, "EURIBOR_6M": 0.0215}
 
 
 def main() -> None:
@@ -31,7 +33,10 @@ def main() -> None:
     args = parser.parse_args()
 
     instruments = load_portfolio(ROOT / "data" / "instruments.csv")
-    schedule = build_portfolio_schedule(instruments, flat_rate_provider(RATE_ASSUMPTIONS))
+    curve = load_curve_csv(ROOT / "data" / "ecb_yield_curve.csv").fit()
+    _, euribor = load_euribor_csv(ROOT / "data" / "euribor_monthly.csv")
+    fixings = {k: euribor[k] for k in ("EURIBOR_3M", "EURIBOR_6M")}
+    schedule = build_portfolio_schedule(instruments, euribor_forward_provider(curve, fixings))
     risk = refinancing_risk(schedule, instruments, args.as_of, cash=args.cash * 1e6)
     profile = maturity_profile(schedule, args.as_of)
 
