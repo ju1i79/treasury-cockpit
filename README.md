@@ -23,7 +23,7 @@ This project builds a cockpit that answers these questions from one consistent d
 | # | Module | Status |
 |---|--------|--------|
 | 0 | Data model for financing instruments, day count conventions | ✅ done |
-| 1 | Financing portfolio: payment schedules, maturity profile, refinancing risk | ⏳ planned |
+| 1 | Financing portfolio: payment schedules, maturity profile, refinancing risk | ✅ done |
 | 2 | EUR yield curve (Nelson-Siegel-Svensson), interest expense forecast, swap hedge, ±100/±200 bp scenarios, monthly interest report | ⏳ planned |
 | 3 | Covenant monitoring: Net Debt/EBITDA, Interest Cover, Monte Carlo breach probability | ⏳ planned |
 | 4 | 12-month liquidity forecast and sector-specific stress tests | ⏳ planned |
@@ -36,7 +36,32 @@ Market conventions are documented in [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md
 (ACT/360 for Euribor-based loans, ACT/ACT ICMA for fixed-rate bonds and Schuldschein
 tranches, 30E/360 for the export loan).
 
-*More detail is added per module.*
+### Module 1 – Financing portfolio and refinancing risk
+
+* **Schedules:** period dates rolled backwards from maturity (front stub, end-of-month
+  rule), payment dates adjusted *Modified Following* on the TARGET2 calendar. Floating
+  instruments accrue on adjusted dates, fixed instruments on unadjusted dates.
+* **Floating rates:** Euribor fixed two TARGET2 business days before period start,
+  all-in rate = `max(Euribor, floor) + margin`. Until Module 2 delivers a fitted curve,
+  projections use flat Euribor assumptions.
+* **RCF:** interest on the drawn amount, commitment fee (35 % of margin) on the undrawn amount.
+* **Refinancing risk:** gross debt, weighted average maturity (WAM), maturities within
+  12/24 months, maturity wall, and liquidity coverage
+  `(cash + undrawn RCF running > 12M) / maturities within 12M`.
+
+Example output (as of 31 Dec 2026, EUR 300m cash, synthetic data):
+
+| Metric | Value |
+|---|---:|
+| Gross debt | EUR 1,378m |
+| WAM | 2.5 years |
+| Maturing within 12M / 24M | 6.3 % / 43.5 % |
+| Maturity wall | 2028: EUR 512m (37 %) |
+| Liquidity coverage 12M | 8.6x |
+
+**Treasury reading:** the 12-month position is comfortable, but 43 % of gross debt falls
+due within 24 months, driven by the 2028 bond. The refinancing (new bond or Schuldschein)
+should be prepared in 2027, ideally 12–18 months ahead of maturity.
 
 ## Sample portfolio (synthetic)
 
@@ -48,7 +73,7 @@ tranches, 30E/360 for the export loan).
 | Senior notes | Bond | 500 | 4.75 % | 2028 |
 | ECA loan | Export finance (CIRR, amortising) | 120 | 3.80 % | 2033 |
 
-<!-- Result chart is added in Module 1: ![Maturity profile](docs/img/maturity_profile.png) -->
+<!-- Add a screenshot of reports/maturity_profile.html here: ![Maturity profile](docs/img/maturity_profile.png) -->
 
 ## Quick start
 
@@ -69,6 +94,11 @@ portfolio = load_portfolio("data/instruments.csv")
 print(portfolio_to_frame(portfolio, as_of=date(2026, 12, 31)))
 ```
 
+```bash
+python scripts/maturity_report.py --as-of 2026-12-31 --cash 300
+# prints refinancing risk metrics and writes reports/maturity_profile.html
+```
+
 ## Project structure
 
 ```
@@ -76,7 +106,8 @@ src/treasury_cockpit/   core logic (data model, analytics)
 app/                    Streamlit dashboard
 data/                   synthetic / public input data
 notebooks/              demonstration only
-reports/                generated Excel / PowerPoint output (git-ignored)
+reports/                generated Excel / PowerPoint / HTML output (git-ignored)
+scripts/                command line reports
 tests/                  pytest suite
 docs/                   conventions and methodology
 ```

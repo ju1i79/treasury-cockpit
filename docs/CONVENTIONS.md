@@ -23,8 +23,8 @@ which matters when comparing floating and fixed funding costs.
 
 ## Reference rates
 
-* **Euribor** (1M/3M/6M/12M): fixed by EMMI at 11:00 CET, applied with a 2 TARGET
-  business day lag before the start of each interest period (to be implemented in Phase 1).
+* **Euribor** (1M/3M/6M/12M): fixed by EMMI at 11:00 CET, two TARGET2 business days
+  before the start of each interest period (implemented in `schedule.py`).
 * The interest period must match the Euribor tenor (3M Euribor → quarterly periods).
   The data model rejects mismatches.
 * **0 % floor** on Euribor is the default for loans and floating Schuldschein tranches,
@@ -37,8 +37,25 @@ which matters when comparing floating and fixed funding costs.
 * Commitment fee = 35 % of the margin on the **undrawn** amount (market standard).
 * Utilisation fees are not modelled yet.
 
+## Calendar and schedules
+
+* **Calendar:** TARGET2 (weekends, 1 Jan, Good Friday, Easter Monday, 1 May, 25/26 Dec).
+  National holidays such as 3 Oct are TARGET2 business days.
+* **Business day convention:** Modified Following for all payment dates.
+* **Roll direction:** backwards from maturity; an irregular period is a short first period.
+  End-of-month rule applies if maturity is a month-end date.
+* **Accrual dates:** adjusted for floating instruments (loan market), unadjusted for
+  fixed instruments (bond / Schuldschein market).
+* **Amortisation:** linear = equal principal at every period end; bullet = all at maturity.
+* **RCF in schedules:** current drawing assumed constant until maturity.
+
+## Refinancing risk metrics
+
+* Time measured in ACT/365F years from the reporting date.
+* Repayments due *on* the reporting date count as already paid.
+* RCF headroom counts as liquidity only if the facility matures more than 12 months
+  after the reporting date.
+
 ## Not yet modelled (planned)
 
-* Business day adjustment (Modified Following, TARGET2 calendar) – Phase 1
-* Payment schedules and amortisation – Phase 1
 * Margin ratchets linked to Net Debt/EBITDA – Phase 2/3
