@@ -26,7 +26,7 @@ This project builds a cockpit that answers these questions from one consistent d
 | 0 | Data model for financing instruments, day count conventions | ✅ done |
 | 1 | Financing portfolio: payment schedules, maturity profile, refinancing risk | ✅ done |
 | 2 | EUR yield curve (Nelson-Siegel-Svensson), interest expense forecast, swap hedge, ±100/±200 bp scenarios, monthly interest report | ✅ done |
-| 3 | Covenant monitoring: Net Debt/EBITDA, Interest Cover, Monte Carlo breach probability | ⏳ planned |
+| 3 | Covenant monitoring: Net Debt/EBITDA, Interest Cover, Monte Carlo breach probability | ✅ done |
 | 4 | 12-month liquidity forecast and sector-specific stress tests | ⏳ planned |
 | 5 | Guarantee (Aval) line management per bank | ⏳ planned |
 | 6 | Cash investment and rating-based counterparty limits | ⏳ planned |
@@ -98,6 +98,37 @@ further, at the cost of locking in today's forward rates of around 3.2 %.
 
 ![Interest rate tab](docs/img/interest_tab.png)
 
+### Module 3 – Covenants and Monte Carlo breach probability
+
+* **Covenants** (`data/covenants.csv`, Term Loan A and RCF): leverage
+  `net debt / LTM EBITDA ≤ 3.00x` and interest cover `LTM EBITDA / LTM net interest ≥ 4.00x`,
+  tested quarterly.
+* **Budget case** (`data/business_plan.csv`, synthetic): four actual quarters of 2026 and
+  an eight-quarter budget. Net debt rolls forward with operating cash flow, interest and
+  dividends. Typical for a defence supplier, cash comes in Q4 when government customers
+  pay, so net debt peaks in Q2/Q3. Interest comes from Module 2 (hedged), including
+  interest on refinancing maturing debt at forward rates plus 150 bp.
+* **Monte Carlo** (10,000 paths, vectorised NumPy): AR(1) EBITDA shocks (10 % volatility,
+  persistence 0.6), random-walk rate shifts (50 bp per quarter) applied to the hedged
+  interest sensitivity, and late government payments (15 % per quarter, EUR 50–150m,
+  reversing after one quarter). Output: breach probability per test date, fan chart and
+  distribution of leverage.
+
+Example output (base settings):
+
+| Metric | Value |
+|---|---:|
+| Leverage / interest cover Q4 2026 | 2.37x / 7.2x |
+| Tightest budget headroom (Q2 2027) | 16 % EBITDA |
+| Probability of at least one breach, 2027–2028 | about 3.5 % |
+
+**Treasury reading:** the budget passes every test, but the Q2/Q3 peaks (dividend before
+the Q4 cash inflow) leave only about 16 % EBITDA headroom. A late government payment in
+those quarters is the main breach driver, not interest rates. Options: shift the dividend
+to Q4, add a receivables financing line, or negotiate a seasonal covenant step-up.
+
+![Covenant tab](docs/img/covenant_tab.png)
+
 ## Sample portfolio (synthetic)
 
 | Instrument | Type | Nominal (EUR m) | Coupon | Maturity |
@@ -119,8 +150,9 @@ streamlit run app/streamlit_app.py
 Tab 1 shows the financing portfolio (KPI tiles, maturity profile, instruments, payment
 schedules). Tab 2 shows the yield curve, the interest expense forecast, the swap hedge and
 rate scenarios, and offers the monthly interest report as Excel download. Reporting date,
-cash, Euribor fixings and the swap notional can be changed in the sidebar. Tabs 3–6 are
-placeholders and fill up as the modules are built.
+cash, Euribor fixings and the swap notional can be changed in the sidebar. Tab 3 shows the
+covenant tests and the Monte Carlo simulation, with sliders for the risk parameters.
+Tabs 4–6 are placeholders and fill up as the modules are built.
 
 ## Quick start
 

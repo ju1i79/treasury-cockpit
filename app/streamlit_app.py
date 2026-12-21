@@ -21,14 +21,30 @@ import streamlit as st
 from treasury_cockpit.business_calendar import add_months
 from treasury_cockpit.charts import (
     TYPE_LABELS,
+    breach_probability_chart,
+    covenant_fan_chart,
     maturity_profile_chart,
     monthly_interest_chart,
+    ratio_histogram,
     scenario_chart,
     yield_curve_chart,
 )
+from treasury_cockpit.covenants import (
+    SimulationSettings,
+    base_case,
+    build_inputs,
+    load_business_plan,
+    load_covenants,
+    quarterly_interest,
+    simulate,
+)
 from treasury_cockpit.hedging import InterestRateSwap, par_swap_rate, sample_payer_swap
 from treasury_cockpit.interest import analyse_interest
-from treasury_cockpit.maturity import maturity_profile, refinancing_risk
+from treasury_cockpit.maturity import (
+    maturity_profile,
+    outstanding_by_instrument,
+    refinancing_risk,
+)
 from treasury_cockpit.portfolio import load_portfolio, portfolio_to_frame
 from treasury_cockpit.reporting import monthly_frame, write_interest_report
 from treasury_cockpit.schedule import build_portfolio_schedule
@@ -44,10 +60,6 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 
 # Modules that are not built yet, shown as placeholder tabs so the roadmap is visible.
 PLANNED_MODULES: dict[str, str] = {
-    "3 · Covenants": (
-        "Net Debt/EBITDA and interest cover against covenant thresholds, plus a Monte Carlo "
-        "simulation of the probability of a covenant breach."
-    ),
     "4 · Liquidity": (
         "12-month liquidity forecast and sector-specific stress tests, e.g. delayed "
         "payments by government customers."
@@ -349,18 +361,146 @@ def _fit_error_bp(curve_data: CurveData, curve: YieldCurve) -> float:
     return float(abs(fitted - curve_data.spot_rates).max() * 10_000)
 
 
+def covenant_tab(settings: Settings) -> None:
+    _, curve, _, _ = load_market_data()
+    plan = load_business_plan(DATA / "business_plan.csv")
+    covenants = load_covenants(DATA / "covenants.csv")
+    actual = plan[plan["status"] == "actual"]
+    test_start = actual["period_end"].iloc[-1]
+    quarters = int((plan["status"] == "budget").sum())
+
+    instruments, schedule = load_schedule(tuple(settings.fixings.items()))
+    gross_debt = float(outstanding_by_instrument(schedule, test_start).sum())
+    net_debt = gross_debt - settings.cash
+    swaps = build_swaps(settings, curve)
+    interest = quarterly_interest(instruments, curve, settings.fixings, test_start, quarters, swaps)
+    inputs = build_inputs(plan, interest, net_debt)
+    budget = base_case(inputs, covenants)
+
+    st.caption(
+        f"Last actual quarter {actual['quarter'].iloc[-1]} (net debt = gross debt "
+        f"{eur_m(gross_debt)} - cash {eur_m(settings.cash)}), budget "
+        f"{budget['quarter'].iloc[0]} to {budget['quarter'].iloc[-1]}. Covenants: "
+        + "; ".join(
+            f"{c.name} {'≤' if c.direction == 'MAX' else '≥'} {c.limit:.2f}x" for c in covenants
+        )
+    )
+    with st.expander("Simulation settings", expanded=False):
+        cols = st.columns(4)
+        vol = cols[0].slider("EBITDA volatility (%)", 0, 30, 10, key="ebitda_vol")
+        rate_vol = cols[1].slider("Rate volatility (bp per quarter)", 0, 150, 50, step=10)
+        delay = cols[2].slider("Late government payment (% per quarter)", 0, 50, 15, step=5)
+        paths = cols[3].select_slider("Paths", [1_000, 5_000, 10_000, 50_000], value=10_000)
+    sim = simulate(
+        inputs,
+        covenants,
+        SimulationSettings(
+            n_paths=paths,
+            ebitda_vol=vol / 100,
+            rate_vol_bps=rate_vol,
+            delay_probability=delay / 100,
+        ),
+    )
+    prob = sim.breach_probability()
+
+    ltm_ebitda = float(actual["ebitda"].tail(4).sum())
+    ltm_interest = float(actual["net_interest"].tail(4).sum())
+    lev = next(c for c in covenants if c.metric == "NET_DEBT_TO_EBITDA")
+    icr = next(c for c in covenants if c.metric == "EBITDA_TO_NET_INTEREST")
+    row = st.columns(4)
+    row[0].metric(
+        f"Leverage {actual['quarter'].iloc[-1]}",
+        f"{net_debt / ltm_ebitda:.2f}x",
+        help=f"Net debt / LTM EBITDA {eur_m(ltm_ebitda)}. Limit {lev.limit:.2f}x.",
+    )
+    row[1].metric(
+        f"Interest cover {actual['quarter'].iloc[-1]}",
+        f"{ltm_ebitda / ltm_interest:.1f}x",
+        help=f"LTM EBITDA / LTM net interest. Limit {icr.limit:.2f}x.",
+    )
+    tightest = budget.loc[budget[f"{lev.covenant_id}_headroom"].idxmin()]
+    row[2].metric(
+        "Tightest budget headroom",
+        f"{tightest[f'{lev.covenant_id}_headroom']:.0%}",
+        help=f"{tightest['quarter']}: EBITDA may fall by this share before leverage breaks.",
+    )
+    row[3].metric(
+        "Breach probability (any test)",
+        f"{sim.cumulative_breach_probability():.1%}",
+        help=f"Share of {paths:,} paths with at least one covenant breach.",
+    )
+
+    left, right = st.columns(2)
+    with left:
+        st.plotly_chart(
+            covenant_fan_chart(
+                sim.percentiles(lev.metric),
+                budget[lev.covenant_id],
+                lev.limit,
+                "Leverage (net debt / LTM EBITDA)",
+            ),
+            use_container_width=True,
+        )
+    with right:
+        names = {c.covenant_id: c.name for c in covenants} | {"ANY": "Any covenant"}
+        st.plotly_chart(breach_probability_chart(prob, names), use_container_width=True)
+
+    worst = prob["ANY"].idxmax()
+    k = sim.quarters.index(worst)
+    left, right = st.columns(2)
+    with left:
+        st.plotly_chart(
+            ratio_histogram(
+                sim.ratios[lev.metric][:, k], lev.limit, f"Leverage distribution {worst}"
+            ),
+            use_container_width=True,
+        )
+    with right:
+        st.markdown("**Budget case per test date**")
+        table = budget.copy()
+        table[["ltm_ebitda", "ltm_net_interest", "net_debt"]] /= 1e6
+        table["p_breach"] = prob["ANY"].to_numpy() * 100
+        st.dataframe(
+            table.drop(columns=["test_date"]),
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "quarter": "Quarter",
+                "ltm_ebitda": st.column_config.NumberColumn("LTM EBITDA (m)", format="%.0f"),
+                "ltm_net_interest": st.column_config.NumberColumn(
+                    "LTM interest (m)", format="%.1f"
+                ),
+                "net_debt": st.column_config.NumberColumn("Net debt (m)", format="%.0f"),
+                "LEV": st.column_config.NumberColumn("Leverage", format="%.2fx"),
+                "LEV_headroom": st.column_config.NumberColumn("Headroom", format="percent"),
+                "ICR": st.column_config.NumberColumn("Int. cover", format="%.1fx"),
+                "ICR_headroom": st.column_config.NumberColumn("Headroom ", format="percent"),
+                "p_breach": st.column_config.NumberColumn("P(breach) %", format="%.2f"),
+            },
+        )
+    st.caption(
+        "Seasonality: net debt peaks in Q2/Q3 (dividend, government customers pay in Q4). "
+        "Model: AR(1) EBITDA shocks, random-walk rate shifts on the hedged portfolio, "
+        "late government payments that reverse after one quarter. No equity cure."
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="Treasury Cockpit", layout="wide")
     st.title("Corporate Treasury Cockpit")
     st.caption("Musterkonzern AG (fictitious) · synthetic data · not investment advice")
 
     settings = sidebar()
-    tabs = st.tabs(["1 · Financing portfolio", "2 · Interest rates", *PLANNED_MODULES])
+    tabs = st.tabs(
+        ["1 · Financing portfolio", "2 · Interest rates", "3 · Covenants", *PLANNED_MODULES]
+    )
     with tabs[0]:
         financing_tab(settings)
     with tabs[1]:
         interest_tab(settings)
-    for tab, (name, description) in zip(tabs[2:], PLANNED_MODULES.items(), strict=True):
+    with tabs[2]:
+        covenant_tab(settings)
+    for tab, (name, description) in zip(tabs[3:], PLANNED_MODULES.items(), strict=True):
         with tab:
             st.info(f"**Module {name}** is planned.\n\n{description}")
 

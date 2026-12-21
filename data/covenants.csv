@@ -1,0 +1,3 @@
+covenant_id,name,metric,limit,direction,facilities
+LEV,Leverage,NET_DEBT_TO_EBITDA,3.0,MAX,TLA-2025; RCF-2025
+ICR,Interest cover,EBITDA_TO_NET_INTEREST,4.0,MIN,TLA-2025; RCF-2025

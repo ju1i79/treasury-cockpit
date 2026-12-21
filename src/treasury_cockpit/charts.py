@@ -173,3 +173,102 @@ def monthly_interest_chart(monthly: pd.DataFrame, swap_net: pd.Series | None = N
         legend={"orientation": "h", "y": -0.2},
     )
     return fig
+
+
+def covenant_fan_chart(
+    percentiles: pd.DataFrame, base: Sequence[float], limit: float, title: str
+) -> go.Figure:
+    """Simulated ratio per test date: 5-95 % and 25-75 % bands, median, budget, limit."""
+    x = list(percentiles.index)
+    fig = go.Figure()
+    for lo, hi, name, alpha in (("p5", "p95", "5-95 %", 0.15), ("p25", "p75", "25-75 %", 0.3)):
+        fig.add_scatter(
+            x=x,
+            y=percentiles[hi],
+            mode="lines",
+            line={"width": 0},
+            showlegend=False,
+            hoverinfo="skip",
+        )
+        fig.add_scatter(
+            x=x,
+            y=percentiles[lo],
+            mode="lines",
+            line={"width": 0},
+            fill="tonexty",
+            fillcolor=f"rgba(31, 78, 121, {alpha})",
+            name=f"Simulated {name}",
+            hoverinfo="skip",
+        )
+    fig.add_scatter(
+        x=x,
+        y=percentiles["p50"],
+        mode="lines",
+        name="Simulated median",
+        line={"color": "#1f4e79"},
+        hovertemplate="%{x}: %{y:.2f}x<extra>median</extra>",
+    )
+    fig.add_scatter(
+        x=x,
+        y=list(base),
+        mode="lines+markers",
+        name="Budget",
+        line={"color": "#b45f06", "dash": "dot"},
+        hovertemplate="%{x}: %{y:.2f}x<extra>budget</extra>",
+    )
+    fig.add_hline(
+        y=limit,
+        line_color="#c00000",
+        line_dash="dash",
+        annotation_text=f"Covenant {limit:.2f}x",
+        annotation_position="top left",
+    )
+    fig.update_layout(
+        title=title,
+        yaxis_title="Ratio (x)",
+        template="plotly_white",
+        legend={"orientation": "h", "y": -0.15},
+    )
+    return fig
+
+
+def breach_probability_chart(probabilities: pd.DataFrame, names: dict[str, str]) -> go.Figure:
+    """Breach probability per test date and covenant (in %)."""
+    fig = go.Figure()
+    colors = {"ANY": "#c00000"}
+    palette = iter(["#6fa8dc", "#b45f06", "#38761d"])
+    for column in probabilities.columns:
+        fig.add_bar(
+            x=list(probabilities.index),
+            y=probabilities[column] * 100,
+            name=names.get(column, column),
+            marker_color=colors.get(column) or next(palette),
+            hovertemplate="%{x}: %{y:.2f} %<extra>" + names.get(column, column) + "</extra>",
+        )
+    fig.update_layout(
+        barmode="group",
+        title="Probability of a covenant breach per test date",
+        yaxis_title="Probability (%)",
+        template="plotly_white",
+        legend={"orientation": "h", "y": -0.15},
+    )
+    return fig
+
+
+def ratio_histogram(values: np.ndarray, limit: float, title: str) -> go.Figure:
+    """Distribution of a simulated ratio at one test date, breaches in red."""
+    breached = values > limit
+    fig = go.Figure()
+    bins = {"start": float(values.min()), "end": float(values.max()), "size": 0.05}
+    fig.add_histogram(x=values[~breached], xbins=bins, name="Compliant", marker_color="#6fa8dc")
+    fig.add_histogram(x=values[breached], xbins=bins, name="Breach", marker_color="#c00000")
+    fig.add_vline(x=limit, line_color="#c00000", line_dash="dash")
+    fig.update_layout(
+        barmode="overlay",
+        title=title,
+        xaxis_title="Net debt / EBITDA (x)",
+        yaxis_title="Paths",
+        template="plotly_white",
+        legend={"orientation": "h", "y": -0.2},
+    )
+    return fig
