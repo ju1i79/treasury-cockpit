@@ -29,13 +29,14 @@ def test_kpis_match_reference_portfolio(app):
     assert metrics["Liquidity coverage 12M"] == "8.6x"
 
 
-def test_has_placeholder_tabs_for_planned_modules(app):
+def test_has_one_tab_per_module(app):
     labels = [tab.label for tab in app.tabs]
     assert labels[0] == "1 · Financing portfolio"
     assert labels[1] == "2 · Interest rates"
     assert labels[2] == "3 · Covenants"
     assert labels[3] == "4 · Liquidity"
     assert labels[4] == "5 · Guarantees"
+    assert labels[5] == "6 · Investments"
     assert len(labels) == 6
 
 
@@ -83,3 +84,16 @@ def test_guarantee_tab(app):
     metrics = {m.label: m.value for m in app.metric}
     assert metrics["Guarantee lines"] == "EUR 1,500m"
     assert metrics["Used"] == "EUR 779m"
+
+
+def test_investment_tab_flags_breach(app):
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Cash investments"] == "EUR 300m"
+    assert metrics["Policy breaches"] == "1"
+
+
+def test_downgrade_adds_breaches(app):
+    app.slider(key="notches").set_value(1).run()
+    assert not app.exception
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Policy breaches"] == "2"

@@ -22,11 +22,13 @@ from treasury_cockpit.business_calendar import add_months
 from treasury_cockpit.charts import (
     TYPE_LABELS,
     breach_probability_chart,
+    counterparty_exposure_chart,
     covenant_fan_chart,
     guarantee_capacity_chart,
     guarantee_expiry_chart,
     guarantee_utilisation_chart,
     liquidity_chart,
+    maturity_ladder_chart,
     maturity_profile_chart,
     monthly_interest_chart,
     ratio_histogram,
@@ -53,8 +55,22 @@ from treasury_cockpit.guarantees import (
     load_lines,
     utilisation,
 )
-from treasury_cockpit.hedging import InterestRateSwap, par_swap_rate, sample_payer_swap
+from treasury_cockpit.hedging import (
+    InterestRateSwap,
+    par_swap_rate,
+    sample_payer_swap,
+    swap_pv,
+)
 from treasury_cockpit.interest import analyse_interest, portfolio_flows
+from treasury_cockpit.investments import (
+    exposures,
+    load_counterparties,
+    load_investments,
+    load_limit_policy,
+    maturity_ladder,
+    portfolio_summary,
+    rebalance,
+)
 from treasury_cockpit.liquidity import (
     LiquidityPolicy,
     debt_service_by_month,
@@ -79,13 +95,6 @@ from treasury_cockpit.yield_curve import (
 )
 
 DATA = Path(__file__).resolve().parents[1] / "data"
-
-# Modules that are not built yet, shown as placeholder tabs so the roadmap is visible.
-PLANNED_MODULES: dict[str, str] = {
-    "6 · Investments": (
-        "Cash investments and rating-based counterparty limits with limit utilisation per bank."
-    ),
-}
 
 
 @dataclass(frozen=True)
@@ -705,6 +714,151 @@ def guarantee_tab(settings: Settings) -> None:
         st.dataframe(guarantees, hide_index=True, use_container_width=True)
 
 
+def investment_tab(settings: Settings) -> None:
+    _, curve, _, _ = load_market_data()
+    counterparties = load_counterparties(DATA / "counterparties.csv")
+    policy = load_limit_policy(DATA / "limit_policy.csv")
+    investments = load_investments(DATA / "investments.csv", counterparties)
+    on = settings.as_of
+
+    cols = st.columns(3)
+    notches = cols[0].slider("Downgrade banks by (notches)", 0, 3, 0, key="notches")
+    banks = counterparties.index[counterparties["counterparty_type"] == "BANK"]
+    scope = cols[1].selectbox(
+        "Downgrade applies to", ["All banks", *counterparties.loc[banks, "name"]], key="scope"
+    )
+    rate_move = cols[2].slider("Rate move for swap valuation (bp)", -200, 200, 0, step=50)
+
+    swaps = build_swaps(settings, curve)
+    shifted = curve.shifted(rate_move)
+    provider = euribor_forward_provider(curve, settings.fixings, rate_move)
+    mtm = sum(swap_pv(s, provider, shifted, on) for s in swaps)
+    swap_bank = "ALPHA"  # the Term Loan A agent is the hedge counterparty
+
+    if scope == "All banks":
+        shift = dict.fromkeys(banks, notches)
+    else:
+        target = counterparties.index[counterparties["name"] == scope][0]
+        shift = {target: notches}
+    table = exposures(counterparties, investments, policy, on, {swap_bank: mtm}, shift)
+    summary = portfolio_summary(table)
+
+    row = st.columns(4)
+    row[0].metric(
+        "Cash investments",
+        eur_m(summary["investments"]),
+        help=f"Exposure incl. derivatives: {eur_m(summary['exposure'], 1)}",
+    )
+    row[1].metric(
+        "Average yield",
+        f"{summary['average_yield']:.2%}",
+        help=f"3M Euribor: {settings.fixings['EURIBOR_3M']:.2%}",
+    )
+    row[2].metric(
+        "Average rating",
+        summary["average_rating"],
+        help=f"Largest counterparty share {summary['largest_share']:.0%}",
+    )
+    row[3].metric(
+        "Policy breaches",
+        str(summary["breaches"]),
+        help=(
+            f"Limit excess {eur_m(summary['limit_excess'])}, deposits longer than allowed "
+            f"{eur_m(summary['tenor_breach'])}"
+        ),
+    )
+    if summary["breaches"]:
+        st.error(
+            f"Policy breached by {summary['breaches']} counterparty(ies): limit excess "
+            f"{eur_m(summary['limit_excess'])}, tenor breaches {eur_m(summary['tenor_breach'])}."
+        )
+    else:
+        st.success("All counterparties are within limit and tenor.")
+
+    left, right = st.columns([3, 2])
+    with left:
+        st.plotly_chart(counterparty_exposure_chart(table), use_container_width=True)
+    with right:
+        st.plotly_chart(
+            maturity_ladder_chart(maturity_ladder(investments, on)), use_container_width=True
+        )
+
+    st.subheader("Counterparties")
+    view = table.reset_index(drop=True)
+    money = [
+        "limit",
+        "investments",
+        "derivatives",
+        "exposure",
+        "headroom",
+        "limit_excess",
+        "tenor_breach",
+    ]
+    view[money] /= 1e6
+    st.dataframe(
+        view[
+            [
+                "name",
+                "rating",
+                "stressed_rating",
+                "limit",
+                "max_tenor_months",
+                "investments",
+                "derivatives",
+                "utilisation",
+                "limit_excess",
+                "tenor_breach",
+            ]
+        ],
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "name": "Counterparty",
+            "rating": "Rating",
+            "stressed_rating": "After downgrade",
+            "limit": st.column_config.NumberColumn("Limit (m)", format="%.0f"),
+            "max_tenor_months": st.column_config.NumberColumn("Max. tenor (M)", format="%d"),
+            "investments": st.column_config.NumberColumn("Investments (m)", format="%.1f"),
+            "derivatives": st.column_config.NumberColumn("Derivatives (m)", format="%.1f"),
+            "utilisation": st.column_config.ProgressColumn(
+                "Utilisation", format="percent", min_value=0, max_value=1
+            ),
+            "limit_excess": st.column_config.NumberColumn("Excess (m)", format="%.1f"),
+            "tenor_breach": st.column_config.NumberColumn("Tenor breach (m)", format="%.1f"),
+        },
+    )
+    moves = rebalance(table)
+    if len(moves):
+        st.markdown("**Proposed reallocation of limit excesses**")
+        names = counterparties["name"].to_dict()
+        moves["from"] = moves["from"].map(names)
+        moves["to"] = moves["to"].map(names).fillna("no headroom left")
+        moves["amount"] /= 1e6
+        st.dataframe(
+            moves,
+            hide_index=True,
+            column_config={
+                "from": "Move from",
+                "to": "Move to",
+                "amount": st.column_config.NumberColumn("EUR m", format="%.1f"),
+            },
+        )
+    with st.expander("Limit policy"):
+        st.dataframe(
+            policy.drop(columns="rank").assign(limit=policy["limit"] / 1e6),
+            hide_index=True,
+            column_config={
+                "min_rating": "Minimum rating",
+                "limit": st.column_config.NumberColumn("Limit (EUR m)", format="%.0f"),
+                "max_tenor_months": "Max. tenor (months)",
+            },
+        )
+    st.caption(
+        "Investments as of the reporting date (EUR 300m, matching free cash). Swap market "
+        "value counts as exposure to the hedge bank only when positive for the company."
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="Treasury Cockpit", layout="wide")
     st.title("Corporate Treasury Cockpit")
@@ -718,7 +872,7 @@ def main() -> None:
             "3 · Covenants",
             "4 · Liquidity",
             "5 · Guarantees",
-            *PLANNED_MODULES,
+            "6 · Investments",
         ]
     )
     with tabs[0]:
@@ -731,9 +885,8 @@ def main() -> None:
         liquidity_tab(settings)
     with tabs[4]:
         guarantee_tab(settings)
-    for tab, (name, description) in zip(tabs[5:], PLANNED_MODULES.items(), strict=True):
-        with tab:
-            st.info(f"**Module {name}** is planned.\n\n{description}")
+    with tabs[5]:
+        investment_tab(settings)
 
 
 main()

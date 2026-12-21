@@ -438,3 +438,58 @@ def guarantee_expiry_chart(profile: pd.DataFrame, labels: dict[str, str]) -> go.
         legend={"orientation": "h", "y": -0.2},
     )
     return fig
+
+
+def counterparty_exposure_chart(table: pd.DataFrame) -> go.Figure:
+    """Exposure per counterparty (investments + derivatives) against its limit (EUR m)."""
+    names = [f"{n} ({r})" for n, r in zip(table["name"], table["stressed_rating"], strict=True)]
+    breach = (table["limit_excess"] > 0) | (table["tenor_breach"] > 0)
+    fig = go.Figure()
+    fig.add_bar(
+        y=names,
+        x=table["investments"] / 1e6,
+        orientation="h",
+        name="Cash investments",
+        marker_color=["#c00000" if b else "#1f4e79" for b in breach],
+        hovertemplate="%{y}: EUR %{x:,.1f}m<extra>investments</extra>",
+    )
+    fig.add_bar(
+        y=names,
+        x=table["derivatives"] / 1e6,
+        orientation="h",
+        name="Derivatives (positive MtM)",
+        marker_color="#6fa8dc",
+        hovertemplate="%{y}: EUR %{x:,.1f}m<extra>derivatives</extra>",
+    )
+    fig.add_scatter(
+        y=names,
+        x=table["limit"] / 1e6,
+        mode="markers",
+        name="Limit",
+        marker={"symbol": "line-ns", "size": 28, "line": {"width": 3, "color": "#000000"}},
+        hovertemplate="%{y}: limit EUR %{x:,.0f}m<extra></extra>",
+    )
+    fig.update_layout(
+        barmode="stack",
+        title="Counterparty exposure vs. rating-based limit (red = breach)",
+        xaxis_title="EUR m",
+        template="plotly_white",
+        yaxis={"autorange": "reversed"},
+        legend={"orientation": "h", "y": -0.2},
+    )
+    return fig
+
+
+def maturity_ladder_chart(ladder: pd.Series) -> go.Figure:
+    """Cash investments by remaining tenor bucket (EUR m)."""
+    fig = go.Figure()
+    fig.add_bar(
+        x=list(ladder.index),
+        y=ladder / 1e6,
+        marker_color="#38761d",
+        hovertemplate="%{x}: EUR %{y:,.0f}m<extra></extra>",
+    )
+    fig.update_layout(
+        title="Maturity ladder of cash investments", yaxis_title="EUR m", template="plotly_white"
+    )
+    return fig
