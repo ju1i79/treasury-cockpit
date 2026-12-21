@@ -308,9 +308,10 @@ class SimulationResult:
 def simulate(
     inputs: CovenantInputs,
     covenants: Sequence[Covenant],
-    settings: SimulationSettings = SimulationSettings(),  # noqa: B008 (immutable)
+    settings: SimulationSettings | None = None,
 ) -> SimulationResult:
     """Monte Carlo simulation of covenant ratios, see the module docstring."""
+    settings = settings or SimulationSettings()
     rng = np.random.default_rng(settings.seed)
     n, q = settings.n_paths, len(inputs.quarters)
 
