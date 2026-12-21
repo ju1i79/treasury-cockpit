@@ -1,0 +1,8 @@
+counterparty_id,name,counterparty_type,rating,country
+ALPHA,Alpha Bank AG,BANK,A+,DE
+BETA,Beta Landesbank,BANK,A,DE
+GAMMA,Gamma Bank plc,BANK,A-,GB
+DELTA,Delta Bank SA,BANK,BBB+,FR
+EPSILON,Epsilon Exportbank,BANK,AA,DE
+ZETA,Zeta Sparkasse,BANK,A+,DE
+THETA,Theta Euro Liquidity Fund,MMF,AAAm,LU

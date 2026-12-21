@@ -29,7 +29,7 @@ This project builds a cockpit that answers these questions from one consistent d
 | 3 | Covenant monitoring: Net Debt/EBITDA, Interest Cover, Monte Carlo breach probability | ✅ done |
 | 4 | 12-month liquidity forecast and sector-specific stress tests | ✅ done |
 | 5 | Guarantee (Aval) line management per bank | ✅ done |
-| 6 | Cash investment and rating-based counterparty limits | ⏳ planned |
+| 6 | Cash investment and rating-based counterparty limits | ✅ done |
 
 ## Methodology
 
@@ -189,6 +189,34 @@ programme for performance guarantees.
 
 ![Guarantee tab](docs/img/guarantee_tab.png)
 
+### Module 6 – Cash investments and counterparty limits
+
+* **Data** (synthetic): EUR 300m of cash spread over current accounts, term deposits and
+  a money market fund at seven counterparties with S&P-style ratings.
+* **Limit policy** (`data/limit_policy.csv`): rating determines the maximum exposure and
+  the maximum deposit tenor (AA- and better: EUR 150m / 12 months … BBB+: EUR 40m /
+  1 month, below: no new business).
+* **Exposure** = investments + positive market value of derivatives (the Term Loan A
+  payer swap is a claim on the hedge bank when rates rise).
+* **Stress:** downgrade all banks or a single bank by one to three notches; a
+  reallocation proposal moves excess amounts to the best-rated counterparties with headroom.
+
+Example output (31 Dec 2026):
+
+| Metric | Value |
+|---|---:|
+| Average yield / 3M Euribor | 2.50 % / 2.79 % |
+| Average rating | A+ |
+| Policy breaches | Delta Bank (BBB+): EUR 5m over limit, 3-month deposit vs 1-month maximum |
+| One-notch downgrade of all banks | breaches rise to EUR 55m over limit, EUR 95m tenor |
+
+**Treasury reading:** the yield chase at Delta Bank breaks the policy today; the deposit
+should not be rolled in March. A one-notch downgrade wave would push Gamma and Delta out
+of policy, so the money market fund and the AA-rated export bank are the natural buffers.
+The portfolio yields about 30 bp below 3M Euribor because EUR 85m sits overnight.
+
+![Investment tab](docs/img/investment_tab.png)
+
 ## Sample portfolio (synthetic)
 
 | Instrument | Type | Nominal (EUR m) | Coupon | Maturity |
@@ -214,8 +242,8 @@ cash, Euribor fixings and the swap notional can be changed in the sidebar. Tab 3
 covenant tests and the Monte Carlo simulation, with sliders for the risk parameters.
 Tab 4 shows the
 12-month liquidity forecast and the stress tests. Tab 5 shows guarantee
-line utilisation, capacity and pipeline placement. Tab 6 is a placeholder and fills up
-when the module is built.
+line utilisation, capacity and pipeline placement. Tab 6 shows cash
+investments against rating-based counterparty limits, with a downgrade stress.
 
 ## Quick start
 

@@ -32,6 +32,14 @@ from treasury_cockpit.instruments import (
     RevolvingCreditFacility,
 )
 from treasury_cockpit.interest import accrued_by_month, analyse_interest, rate_scenarios
+from treasury_cockpit.investments import (
+    exposures,
+    load_counterparties,
+    load_investments,
+    load_limit_policy,
+    portfolio_summary,
+    rebalance,
+)
 from treasury_cockpit.liquidity import (
     LiquidityPolicy,
     StressScenario,
@@ -82,19 +90,25 @@ __all__ = [
     "build_schedule",
     "capacity_projection",
     "euribor_forward_provider",
+    "exposures",
     "fit_nss",
     "flat_rate_provider",
     "is_business_day",
     "liquidity_forecast",
+    "load_counterparties",
     "load_covenants",
     "load_curve_csv",
     "load_guarantees",
+    "load_investments",
+    "load_limit_policy",
     "load_lines",
     "load_portfolio",
     "maturity_profile",
     "par_swap_rate",
+    "portfolio_summary",
     "portfolio_to_frame",
     "rate_scenarios",
+    "rebalance",
     "refinancing_risk",
     "run_stress_tests",
     "simulate",
@@ -105,4 +119,4 @@ __all__ = [
     "year_fraction",
 ]
 
-__version__ = "0.6.0"
+__version__ = "1.0.0"

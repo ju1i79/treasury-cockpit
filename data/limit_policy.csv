@@ -1,0 +1,5 @@
+min_rating,limit,max_tenor_months
+AA-,150000000,12
+A,100000000,6
+A-,75000000,3
+BBB+,40000000,1

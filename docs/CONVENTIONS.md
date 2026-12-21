@@ -101,6 +101,16 @@ which matters when comparing floating and fixed funding costs.
 * Guarantees under a matured line stay outstanding but no longer use a live limit.
 * Advance payment guarantees are not reduced with deliveries (conservative).
 
+## Counterparty limits (Module 6)
+
+* **Rating scale:** S&P-style; money market fund ratings (AAAm) are treated as AAA.
+  The lowest of several agency ratings should be used in practice (one rating here).
+* **Exposure:** cash investments plus positive derivative market value; negative values
+  do not reduce exposure (no netting assumed, conservative).
+* **Tenor:** remaining months to maturity vs the policy maximum; current accounts and
+  MMFs are overnight.
+* **Downgrade stress:** notches applied to banks only; MMF ratings unchanged.
+
 ## Not yet modelled (planned)
 
 * Margin ratchets linked to Net Debt/EBITDA – Phase 2/3
