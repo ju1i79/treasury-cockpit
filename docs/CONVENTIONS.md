@@ -84,6 +84,15 @@ which matters when comparing floating and fixed funding costs.
 * **Headroom:** share by which LTM EBITDA can fall before the covenant breaks.
 * **No equity cure, no covenant reset:** a simulated breach is counted as a breach.
 
+## Liquidity (Module 4)
+
+* **Cash basis:** amounts on payment dates; interest on additional RCF drawings ignored.
+* **Minimum operating cash:** EUR 100m (configurable); headroom is measured above it.
+* **RCF:** only the undrawn part of a facility running more than 12 months counts.
+* **No refinancing** of maturities within the forecast horizon.
+* **Stress tests** change the cash plan deterministically; receipts pushed beyond the
+  horizon are lost for the forecast.
+
 ## Not yet modelled (planned)
 
 * Margin ratchets linked to Net Debt/EBITDA – Phase 2/3

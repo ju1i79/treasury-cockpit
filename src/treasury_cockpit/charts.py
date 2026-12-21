@@ -272,3 +272,73 @@ def ratio_histogram(values: np.ndarray, limit: float, title: str) -> go.Figure:
         legend={"orientation": "h", "y": -0.2},
     )
     return fig
+
+
+def liquidity_chart(forecast: pd.DataFrame, minimum_cash: float) -> go.Figure:
+    """Monthly receipts and payments (bars), cash and liquidity headroom (lines), EUR m."""
+    months = [str(m) for m in forecast.index]
+    fig = go.Figure()
+    fig.add_bar(x=months, y=forecast["receipts"] / 1e6, name="Receipts", marker_color="#38761d")
+    outflows = {
+        "operating_payments": ("Operating payments", "#b45f06"),
+        "capex": ("Capex", "#e69138"),
+        "dividends": ("Dividend", "#741b47"),
+        "interest": ("Interest", "#6fa8dc"),
+        "principal": ("Repayments", "#1f4e79"),
+    }
+    for column, (label, color) in outflows.items():
+        fig.add_bar(x=months, y=-forecast[column] / 1e6, name=label, marker_color=color)
+    fig.add_scatter(
+        x=months,
+        y=forecast["cash_end"] / 1e6,
+        name="Cash",
+        mode="lines+markers",
+        line={"color": "#000000"},
+    )
+    fig.add_scatter(
+        x=months,
+        y=forecast["headroom"] / 1e6,
+        name="Headroom (cash + RCF)",
+        mode="lines",
+        line={"color": "#38761d", "dash": "dot"},
+    )
+    fig.add_hline(
+        y=minimum_cash / 1e6,
+        line_dash="dash",
+        line_color="#c00000",
+        annotation_text=f"Minimum cash EUR {minimum_cash / 1e6:,.0f}m",
+        annotation_position="bottom left",
+    )
+    fig.update_layout(
+        barmode="relative",
+        title="12-month liquidity forecast",
+        yaxis_title="EUR m",
+        template="plotly_white",
+        legend={"orientation": "h", "y": -0.15},
+    )
+    return fig
+
+
+def stress_headroom_chart(forecasts: dict[str, pd.DataFrame], names: dict[str, str]) -> go.Figure:
+    """Liquidity headroom per month for every stress scenario (EUR m)."""
+    palette = ["#000000", "#c00000", "#b45f06", "#e69138", "#6fa8dc", "#38761d", "#741b47"]
+    fig = go.Figure()
+    for (scenario_id, fc), color in zip(forecasts.items(), palette * 2, strict=False):
+        fig.add_scatter(
+            x=[str(m) for m in fc.index],
+            y=fc["headroom"] / 1e6,
+            mode="lines",
+            name=names.get(scenario_id, scenario_id),
+            line={"color": color, "width": 3 if scenario_id in ("BASE", "COMBINED") else 1.5},
+            hovertemplate="%{x}: EUR %{y:,.0f}m<extra>"
+            + names.get(scenario_id, scenario_id)
+            + "</extra>",
+        )
+    fig.add_hline(y=0, line_color="#c00000", line_dash="dash")
+    fig.update_layout(
+        title="Liquidity headroom under stress",
+        yaxis_title="EUR m",
+        template="plotly_white",
+        legend={"orientation": "h", "y": -0.15},
+    )
+    return fig

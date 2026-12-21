@@ -25,6 +25,12 @@ from treasury_cockpit.instruments import (
     RevolvingCreditFacility,
 )
 from treasury_cockpit.interest import accrued_by_month, analyse_interest, rate_scenarios
+from treasury_cockpit.liquidity import (
+    LiquidityPolicy,
+    StressScenario,
+    liquidity_forecast,
+    run_stress_tests,
+)
 from treasury_cockpit.maturity import RefinancingRisk, maturity_profile, refinancing_risk
 from treasury_cockpit.portfolio import load_portfolio, portfolio_to_frame
 from treasury_cockpit.reporting import write_interest_report
@@ -52,11 +58,13 @@ __all__ = [
     "Instrument",
     "InstrumentType",
     "InterestRateSwap",
+    "LiquidityPolicy",
     "NelsonSiegelSvensson",
     "RateType",
     "RefinancingRisk",
     "RevolvingCreditFacility",
     "SimulationSettings",
+    "StressScenario",
     "YieldCurve",
     "accrued_by_month",
     "adjust",
@@ -68,6 +76,7 @@ __all__ = [
     "fit_nss",
     "flat_rate_provider",
     "is_business_day",
+    "liquidity_forecast",
     "load_covenants",
     "load_curve_csv",
     "load_portfolio",
@@ -76,6 +85,7 @@ __all__ = [
     "portfolio_to_frame",
     "rate_scenarios",
     "refinancing_risk",
+    "run_stress_tests",
     "simulate",
     "swap_pv",
     "swap_schedule",
@@ -83,4 +93,4 @@ __all__ = [
     "year_fraction",
 ]
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"

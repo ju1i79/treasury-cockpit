@@ -23,10 +23,12 @@ from treasury_cockpit.charts import (
     TYPE_LABELS,
     breach_probability_chart,
     covenant_fan_chart,
+    liquidity_chart,
     maturity_profile_chart,
     monthly_interest_chart,
     ratio_histogram,
     scenario_chart,
+    stress_headroom_chart,
     yield_curve_chart,
 )
 from treasury_cockpit.covenants import (
@@ -39,8 +41,15 @@ from treasury_cockpit.covenants import (
     simulate,
 )
 from treasury_cockpit.hedging import InterestRateSwap, par_swap_rate, sample_payer_swap
-from treasury_cockpit.interest import analyse_interest
+from treasury_cockpit.interest import analyse_interest, portfolio_flows
+from treasury_cockpit.liquidity import (
+    LiquidityPolicy,
+    debt_service_by_month,
+    load_cash_plan,
+    run_stress_tests,
+)
 from treasury_cockpit.maturity import (
+    available_rcf_headroom,
     maturity_profile,
     outstanding_by_instrument,
     refinancing_risk,
@@ -60,10 +69,6 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 
 # Modules that are not built yet, shown as placeholder tabs so the roadmap is visible.
 PLANNED_MODULES: dict[str, str] = {
-    "4 · Liquidity": (
-        "12-month liquidity forecast and sector-specific stress tests, e.g. delayed "
-        "payments by government customers."
-    ),
     "5 · Guarantees": "Guarantee (Aval) lines per bank: utilisation, headroom and expiries.",
     "6 · Investments": (
         "Cash investments and rating-based counterparty limits with limit utilisation per bank."
@@ -485,6 +490,95 @@ def covenant_tab(settings: Settings) -> None:
     )
 
 
+def liquidity_tab(settings: Settings) -> None:
+    _, curve, _, _ = load_market_data()
+    plan = load_cash_plan(DATA / "cash_plan.csv")
+    instruments, _ = load_schedule(tuple(settings.fixings.items()))
+    swaps = build_swaps(settings, curve)
+    start = plan.index[0].start_time.date()
+
+    def debt_service(shift: float) -> pd.DataFrame:
+        loans, swap_flows = portfolio_flows(instruments, curve, settings.fixings, swaps, shift)
+        return debt_service_by_month(loans, swap_flows, start, len(plan))
+
+    minimum = st.columns(4)[0].number_input(
+        "Minimum operating cash (EUR m)", min_value=0.0, value=100.0, step=25.0, key="min_cash"
+    )
+    rcf = available_rcf_headroom(instruments, settings.as_of)
+    policy = LiquidityPolicy(settings.cash, rcf, minimum * 1e6)
+    summary, forecasts = run_stress_tests(plan, debt_service, policy)
+    base = forecasts["BASE"]
+
+    worst = summary["min_headroom"].idxmin()
+    row = st.columns(4)
+    row[0].metric(
+        "Liquidity reserve today",
+        eur_m(settings.cash + rcf),
+        help=f"Cash {eur_m(settings.cash)} + undrawn RCF {eur_m(rcf)}",
+    )
+    row[1].metric(
+        "Lowest headroom (budget)",
+        eur_m(summary.loc["BASE", "min_headroom"]),
+        help=f"In {summary.loc['BASE', 'trough_month']}, after minimum cash.",
+    )
+    row[2].metric("Peak extra RCF drawing (budget)", eur_m(summary.loc["BASE", "max_rcf_drawn"]))
+    row[3].metric(
+        "Worst stress: lowest headroom",
+        eur_m(summary.loc[worst, "min_headroom"]),
+        help=f"{summary.loc[worst, 'scenario']} in {summary.loc[worst, 'trough_month']}",
+    )
+    if summary["shortfall"].any():
+        failing = ", ".join(summary.loc[summary["shortfall"], "scenario"])
+        st.error(f"Liquidity shortfall in: {failing}. Additional funding needed.")
+    else:
+        st.success("Liquidity is sufficient in all stress scenarios (cash + RCF).")
+
+    left, right = st.columns(2)
+    with left:
+        st.plotly_chart(liquidity_chart(base, policy.minimum_cash), use_container_width=True)
+    with right:
+        names = summary["scenario"].to_dict()
+        st.plotly_chart(stress_headroom_chart(forecasts, names), use_container_width=True)
+
+    st.subheader("Stress tests")
+    table = summary.reset_index(drop=True).copy()
+    money = ["min_headroom", "headroom_end", "max_rcf_drawn", "cash_end", "impact_min"]
+    table[money] /= 1e6
+    st.dataframe(
+        table[
+            [
+                "scenario",
+                "description",
+                "min_headroom",
+                "trough_month",
+                "impact_min",
+                "headroom_end",
+                "max_rcf_drawn",
+            ]
+        ],
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "scenario": "Scenario",
+            "description": st.column_config.TextColumn("What happens", width="large"),
+            "min_headroom": st.column_config.NumberColumn("Lowest headroom (m)", format="%.0f"),
+            "trough_month": "Month",
+            "impact_min": st.column_config.NumberColumn("vs. budget (m)", format="%+.0f"),
+            "headroom_end": st.column_config.NumberColumn("Headroom Dec (m)", format="%.0f"),
+            "max_rcf_drawn": st.column_config.NumberColumn("Max. extra RCF (m)", format="%.0f"),
+        },
+    )
+    with st.expander("Monthly cash flow (budget)"):
+        monthly = base.copy()
+        monthly.index = monthly.index.astype(str)
+        st.dataframe((monthly / 1e6).round(1).T, use_container_width=True)
+    st.caption(
+        "Cash basis. Maturities are not refinanced (shows the funding need, e.g. the "
+        "Schuldschein tranche in June). The RCF is drawn whenever cash would fall below the "
+        "minimum and repaid when cash comes in."
+    )
+
+
 def main() -> None:
     st.set_page_config(page_title="Treasury Cockpit", layout="wide")
     st.title("Corporate Treasury Cockpit")
@@ -492,7 +586,13 @@ def main() -> None:
 
     settings = sidebar()
     tabs = st.tabs(
-        ["1 · Financing portfolio", "2 · Interest rates", "3 · Covenants", *PLANNED_MODULES]
+        [
+            "1 · Financing portfolio",
+            "2 · Interest rates",
+            "3 · Covenants",
+            "4 · Liquidity",
+            *PLANNED_MODULES,
+        ]
     )
     with tabs[0]:
         financing_tab(settings)
@@ -500,7 +600,9 @@ def main() -> None:
         interest_tab(settings)
     with tabs[2]:
         covenant_tab(settings)
-    for tab, (name, description) in zip(tabs[3:], PLANNED_MODULES.items(), strict=True):
+    with tabs[3]:
+        liquidity_tab(settings)
+    for tab, (name, description) in zip(tabs[4:], PLANNED_MODULES.items(), strict=True):
         with tab:
             st.info(f"**Module {name}** is planned.\n\n{description}")
 

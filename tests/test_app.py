@@ -34,6 +34,7 @@ def test_has_placeholder_tabs_for_planned_modules(app):
     assert labels[0] == "1 · Financing portfolio"
     assert labels[1] == "2 · Interest rates"
     assert labels[2] == "3 · Covenants"
+    assert labels[3] == "4 · Liquidity"
     assert len(labels) == 6
 
 
@@ -69,3 +70,9 @@ def test_covenant_tab_shows_breach_probability(app):
     metrics = {m.label: m.value for m in app.metric}
     assert metrics["Leverage 2026Q4"] == "2.37x"
     assert metrics["Breach probability (any test)"].endswith("%")
+
+
+def test_liquidity_tab_runs_stress_tests(app):
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Liquidity reserve today"] == "EUR 750m"
+    assert "Worst stress: lowest headroom" in metrics
