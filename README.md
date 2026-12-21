@@ -73,7 +73,18 @@ should be prepared in 2027, ideally 12–18 months ahead of maturity.
 | Senior notes | Bond | 500 | 4.75 % | 2028 |
 | ECA loan | Export finance (CIRR, amortising) | 120 | 3.80 % | 2033 |
 
-<!-- Add a screenshot of reports/maturity_profile.html here: ![Maturity profile](docs/img/maturity_profile.png) -->
+## Dashboard
+
+![Treasury Cockpit dashboard](docs/img/dashboard.png)
+
+```bash
+streamlit run app/streamlit_app.py
+```
+
+The dashboard shows Module 1 today: KPI tiles, the maturity profile, the instrument list and
+the payment schedule per instrument. Reporting date, free cash and the Euribor assumptions can
+be changed in the sidebar. Tabs for Modules 2–6 are placeholders and fill up as the modules
+are built.
 
 ## Quick start
 
