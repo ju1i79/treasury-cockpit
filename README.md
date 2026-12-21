@@ -27,7 +27,7 @@ This project builds a cockpit that answers these questions from one consistent d
 | 1 | Financing portfolio: payment schedules, maturity profile, refinancing risk | ✅ done |
 | 2 | EUR yield curve (Nelson-Siegel-Svensson), interest expense forecast, swap hedge, ±100/±200 bp scenarios, monthly interest report | ✅ done |
 | 3 | Covenant monitoring: Net Debt/EBITDA, Interest Cover, Monte Carlo breach probability | ✅ done |
-| 4 | 12-month liquidity forecast and sector-specific stress tests | ⏳ planned |
+| 4 | 12-month liquidity forecast and sector-specific stress tests | ✅ done |
 | 5 | Guarantee (Aval) line management per bank | ⏳ planned |
 | 6 | Cash investment and rating-based counterparty limits | ⏳ planned |
 
@@ -129,6 +129,37 @@ to Q4, add a receivables financing line, or negotiate a seasonal covenant step-u
 
 ![Covenant tab](docs/img/covenant_tab.png)
 
+### Module 4 – 12-month liquidity forecast and stress tests
+
+* **Cash plan** (`data/cash_plan.csv`, synthetic): monthly receipts from government,
+  export and civil customers, operating payments, capex and dividend for 2027. The
+  quarterly operating cash flow ties to the covenant budget of Module 3.
+* **Debt service** on a cash basis from the Module 1/2 schedules (interest, fees, swap
+  net payments, repayments). Maturities are not refinanced, so the plan shows the
+  funding need.
+* **RCF logic:** the RCF is drawn whenever cash would fall below the minimum operating
+  cash (EUR 100m) and repaid when cash comes in. Headroom = cash − minimum cash + undrawn RCF.
+* **Stress tests** for a defence supplier: government pays late at year end, EUR 200m
+  programme milestone slips six months, supplier pre-financing (+15 % in H1), export
+  licence freeze (−50 % export receipts for six months), rates +200 bp, and a combined
+  severe case.
+
+Example output (cash EUR 300m, undrawn RCF EUR 450m):
+
+| Scenario | Lowest headroom | Month |
+|---|---:|---|
+| Budget | EUR 392m | Nov 2027 |
+| Export licence freeze | EUR 254m | Nov 2027 |
+| Combined severe | EUR 120m | Nov 2027 |
+
+**Treasury reading:** liquidity holds in every scenario, but only thanks to the RCF:
+the combined case draws EUR 330m of it. November is the pinch point because the
+dividend, the Schuldschein repayment and the bond coupon all fall before the
+year-end government receipts. The RCF (maturing 2030) should be extended early, and
+the June Schuldschein maturity refinanced rather than repaid from cash.
+
+![Liquidity tab](docs/img/liquidity_tab.png)
+
 ## Sample portfolio (synthetic)
 
 | Instrument | Type | Nominal (EUR m) | Coupon | Maturity |
@@ -152,7 +183,9 @@ schedules). Tab 2 shows the yield curve, the interest expense forecast, the swap
 rate scenarios, and offers the monthly interest report as Excel download. Reporting date,
 cash, Euribor fixings and the swap notional can be changed in the sidebar. Tab 3 shows the
 covenant tests and the Monte Carlo simulation, with sliders for the risk parameters.
-Tabs 4–6 are placeholders and fill up as the modules are built.
+Tab 4 shows the
+12-month liquidity forecast and the stress tests. Tabs 5–6 are placeholders and fill up
+as the modules are built.
 
 ## Quick start
 
