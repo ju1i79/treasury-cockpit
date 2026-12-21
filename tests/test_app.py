@@ -1,0 +1,49 @@
+"""Smoke tests for the Streamlit dashboard."""
+
+from pathlib import Path
+
+import pytest
+
+AppTest = pytest.importorskip("streamlit.testing.v1").AppTest
+
+APP = Path(__file__).resolve().parents[1] / "app" / "streamlit_app.py"
+
+
+@pytest.fixture
+def app():
+    at = AppTest.from_file(str(APP), default_timeout=30)
+    at.run()
+    return at
+
+
+def test_app_runs_without_errors(app):
+    assert not app.exception
+    assert app.title[0].value == "Corporate Treasury Cockpit"
+
+
+def test_kpis_match_reference_portfolio(app):
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Gross debt"] == "EUR 1,378m"
+    assert metrics["Weighted average maturity"] == "2.5 years"
+    assert metrics["Maturity wall 2028"] == "EUR 512m"
+    assert metrics["Liquidity coverage 12M"] == "8.6x"
+
+
+def test_has_placeholder_tabs_for_planned_modules(app):
+    labels = [tab.label for tab in app.tabs]
+    assert labels[0] == "1 · Financing portfolio"
+    assert len(labels) == 6
+
+
+def test_cash_input_changes_liquidity_coverage(app):
+    app.number_input(key="cash").set_value(0.0).run()
+    metrics = {m.label: m.value for m in app.metric}
+    # Without cash only the EUR 450m undrawn RCF covers the EUR 87m maturing in 12M.
+    assert metrics["Liquidity coverage 12M"] == "5.2x"
+
+
+def test_schedule_switches_instrument(app):
+    app.selectbox(key="instrument").set_value("ECA-2033").run()
+    assert not app.exception
+    schedule = app.dataframe[1].value
+    assert (schedule["principal"] == 6.0).all()
