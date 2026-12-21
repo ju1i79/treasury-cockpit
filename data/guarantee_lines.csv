@@ -1,0 +1,7 @@
+line_id,bank,limit,fee_bps,line_maturity
+GL-ALPHA,Alpha Bank AG,400000000,80,2029-06-30
+GL-BETA,Beta Landesbank,300000000,75,2028-12-31
+GL-GAMMA,Gamma Bank plc,250000000,90,2027-09-30
+GL-DELTA,Delta Bank SA,200000000,85,2029-03-31
+GL-EPSILON,Epsilon Exportbank,150000000,70,2030-06-30
+GL-KAPPA,Kappa Kreditversicherung (surety),200000000,60,2028-06-30

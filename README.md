@@ -28,7 +28,7 @@ This project builds a cockpit that answers these questions from one consistent d
 | 2 | EUR yield curve (Nelson-Siegel-Svensson), interest expense forecast, swap hedge, ±100/±200 bp scenarios, monthly interest report | ✅ done |
 | 3 | Covenant monitoring: Net Debt/EBITDA, Interest Cover, Monte Carlo breach probability | ✅ done |
 | 4 | 12-month liquidity forecast and sector-specific stress tests | ✅ done |
-| 5 | Guarantee (Aval) line management per bank | ⏳ planned |
+| 5 | Guarantee (Aval) line management per bank | ✅ done |
 | 6 | Cash investment and rating-based counterparty limits | ⏳ planned |
 
 ## Methodology
@@ -160,6 +160,35 @@ the June Schuldschein maturity refinanced rather than repaid from cash.
 
 ![Liquidity tab](docs/img/liquidity_tab.png)
 
+### Module 5 – Guarantee (Aval) lines
+
+* **Data** (synthetic, beneficiaries anonymised): six guarantee lines with banks and a
+  surety insurer (EUR 1.5bn), 23 live guarantees (advance payment, performance, warranty,
+  bid, customs) and a pipeline of guarantees for expected new orders with win
+  probabilities.
+* **Utilisation** per line and guarantee type, fees p.a., expiry profile per quarter.
+* **Capacity projection** for 24 months: existing guarantees plus probability-weighted
+  and full pipeline against the line limits; matured lines drop out unless renewal is
+  assumed.
+* **Pipeline placement:** each new guarantee is placed on lines that run at least until
+  the guarantee expires, split across banks if needed (co-issuance).
+
+Example output (31 Dec 2026):
+
+| Metric | Value |
+|---|---:|
+| Lines / used | EUR 1,500m / EUR 779m (52 %) |
+| Guarantee fees p.a. | EUR 6.1m |
+| Pipeline that cannot be placed | EUR 172m |
+
+**Treasury reading:** total capacity looks ample, but it is the wrong shape. The Gamma
+line (EUR 250m) matures in September 2027, and no line runs beyond mid-2030, so the
+long performance guarantees for new export contracts (to 2031) cannot be issued.
+Priorities: renew and extend the Gamma line, and negotiate longer tenors or a surety
+programme for performance guarantees.
+
+![Guarantee tab](docs/img/guarantee_tab.png)
+
 ## Sample portfolio (synthetic)
 
 | Instrument | Type | Nominal (EUR m) | Coupon | Maturity |
@@ -184,8 +213,9 @@ rate scenarios, and offers the monthly interest report as Excel download. Report
 cash, Euribor fixings and the swap notional can be changed in the sidebar. Tab 3 shows the
 covenant tests and the Monte Carlo simulation, with sliders for the risk parameters.
 Tab 4 shows the
-12-month liquidity forecast and the stress tests. Tabs 5–6 are placeholders and fill up
-as the modules are built.
+12-month liquidity forecast and the stress tests. Tab 5 shows guarantee
+line utilisation, capacity and pipeline placement. Tab 6 is a placeholder and fills up
+when the module is built.
 
 ## Quick start
 

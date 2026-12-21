@@ -1,0 +1,24 @@
+guarantee_id,line_id,guarantee_type,beneficiary,programme,amount,issue_date,expiry_date
+AV-001,GL-ALPHA,ADVANCE_PAYMENT,Procurement agency (Country A),Armoured vehicles lot 2,120000000,2025-04-15,2027-10-31
+AV-002,GL-ALPHA,PERFORMANCE,Procurement agency (Country A),Armoured vehicles lot 2,45000000,2025-04-15,2028-12-31
+AV-003,GL-ALPHA,ADVANCE_PAYMENT,Ministry of Defence (Country B),Air defence radar,80000000,2026-02-01,2027-06-30
+AV-004,GL-ALPHA,WARRANTY,Ministry of Defence (Country C),Logistics trucks,18000000,2024-09-30,2027-03-31
+AV-005,GL-ALPHA,BID,Procurement agency (Country D),Bridge-laying system,6000000,2026-11-15,2027-02-15
+AV-006,GL-BETA,ADVANCE_PAYMENT,Procurement agency (Country A),Ammunition framework,95000000,2025-10-01,2027-12-31
+AV-007,GL-BETA,PERFORMANCE,Procurement agency (Country A),Ammunition framework,38000000,2025-10-01,2029-06-30
+AV-008,GL-BETA,PERFORMANCE,Rail operator (civil),Rail components,12000000,2025-01-15,2027-01-31
+AV-009,GL-BETA,OTHER,Customs authority,Customs deferment,15000000,2024-01-01,2027-12-31
+AV-010,GL-BETA,WARRANTY,Ministry of Defence (Country B),Simulation systems,9000000,2025-06-30,2028-06-30
+AV-011,GL-GAMMA,ADVANCE_PAYMENT,Ministry of Defence (Country E),Naval sensors,70000000,2026-05-01,2028-03-31
+AV-012,GL-GAMMA,PERFORMANCE,Ministry of Defence (Country E),Naval sensors,28000000,2026-05-01,2029-03-31
+AV-013,GL-GAMMA,WARRANTY,Procurement agency (Country A),Night vision,11000000,2025-03-31,2027-09-30
+AV-014,GL-GAMMA,BID,Ministry of Defence (Country F),Field hospital,4000000,2026-12-01,2027-03-01
+AV-015,GL-DELTA,ADVANCE_PAYMENT,Procurement agency (Country G),Armoured vehicles export,60000000,2026-07-01,2028-06-30
+AV-016,GL-DELTA,PERFORMANCE,Procurement agency (Country G),Armoured vehicles export,24000000,2026-07-01,2029-12-31
+AV-017,GL-DELTA,WARRANTY,Energy utility (civil),Power electronics,7000000,2024-12-31,2027-06-30
+AV-018,GL-EPSILON,ADVANCE_PAYMENT,Ministry of Defence (Country H),Air defence export,55000000,2025-11-15,2027-11-15
+AV-019,GL-EPSILON,PERFORMANCE,Ministry of Defence (Country H),Air defence export,22000000,2025-11-15,2029-11-15
+AV-020,GL-KAPPA,PERFORMANCE,Rail operator (civil),Rail components,16000000,2026-03-01,2028-03-01
+AV-021,GL-KAPPA,WARRANTY,Procurement agency (Country A),Logistics trucks,21000000,2025-09-30,2028-09-30
+AV-022,GL-KAPPA,PERFORMANCE,Municipal utility (civil),Grid automation,10000000,2026-01-15,2027-07-15
+AV-023,GL-KAPPA,WARRANTY,Ministry of Defence (Country C),Communication systems,13000000,2024-06-30,2027-12-31

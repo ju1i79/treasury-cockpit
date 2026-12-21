@@ -1,0 +1,7 @@
+pipeline_id,guarantee_type,beneficiary,programme,amount,issue_date,expiry_date,probability
+PL-001,ADVANCE_PAYMENT,Procurement agency (Country A),Armoured vehicles lot 3,180000000,2027-04-01,2029-06-30,0.9
+PL-002,PERFORMANCE,Procurement agency (Country A),Armoured vehicles lot 3,60000000,2027-04-01,2031-06-30,0.9
+PL-003,ADVANCE_PAYMENT,Ministry of Defence (Country I),Air defence export,120000000,2027-07-01,2029-12-31,0.6
+PL-004,PERFORMANCE,Ministry of Defence (Country I),Air defence export,40000000,2027-07-01,2031-12-31,0.6
+PL-005,BID,Procurement agency (Country D),Bridge-laying system,8000000,2027-03-01,2027-09-01,1.0
+PL-006,ADVANCE_PAYMENT,Ministry of Defence (Country B),Radar follow-on,75000000,2027-10-01,2029-03-31,0.7

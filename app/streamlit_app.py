@@ -23,6 +23,9 @@ from treasury_cockpit.charts import (
     TYPE_LABELS,
     breach_probability_chart,
     covenant_fan_chart,
+    guarantee_capacity_chart,
+    guarantee_expiry_chart,
+    guarantee_utilisation_chart,
     liquidity_chart,
     maturity_profile_chart,
     monthly_interest_chart,
@@ -39,6 +42,16 @@ from treasury_cockpit.covenants import (
     load_covenants,
     quarterly_interest,
     simulate,
+)
+from treasury_cockpit.guarantees import TYPE_LABELS as GUARANTEE_LABELS
+from treasury_cockpit.guarantees import (
+    allocate_pipeline,
+    capacity_projection,
+    expiry_profile,
+    first_shortfall,
+    load_guarantees,
+    load_lines,
+    utilisation,
 )
 from treasury_cockpit.hedging import InterestRateSwap, par_swap_rate, sample_payer_swap
 from treasury_cockpit.interest import analyse_interest, portfolio_flows
@@ -69,7 +82,6 @@ DATA = Path(__file__).resolve().parents[1] / "data"
 
 # Modules that are not built yet, shown as placeholder tabs so the roadmap is visible.
 PLANNED_MODULES: dict[str, str] = {
-    "5 · Guarantees": "Guarantee (Aval) lines per bank: utilisation, headroom and expiries.",
     "6 · Investments": (
         "Cash investments and rating-based counterparty limits with limit utilisation per bank."
     ),
@@ -579,6 +591,120 @@ def liquidity_tab(settings: Settings) -> None:
     )
 
 
+def guarantee_tab(settings: Settings) -> None:
+    lines = load_lines(DATA / "guarantee_lines.csv")
+    guarantees = load_guarantees(DATA / "guarantees.csv", lines)
+    pipeline = load_guarantees(DATA / "guarantee_pipeline.csv")
+    on = settings.as_of
+    table = utilisation(lines, guarantees, on)
+    renew = st.checkbox("Assume all lines are renewed at maturity", value=False, key="renew")
+    projection = capacity_projection(lines, guarantees, pipeline, on, renew_lines=renew)
+    allocation = allocate_pipeline(lines, guarantees, pipeline)
+
+    total_limit, used = float(table["limit"].sum()), float(table["used"].sum())
+    row = st.columns(4)
+    row[0].metric("Guarantee lines", eur_m(total_limit), help=f"{len(lines)} banks and insurers")
+    row[1].metric(
+        "Used",
+        eur_m(used),
+        help=f"{used / total_limit:.0%} of all lines; {len(guarantees)} guarantees",
+    )
+    row[2].metric("Guarantee fees p.a.", eur_m(float(table["annual_fee"].sum()), 1))
+    row[3].metric(
+        "Pipeline not placeable",
+        eur_m(float(allocation["unallocated"].sum())),
+        help="Pipeline guarantees that run longer than any line with free capacity.",
+    )
+
+    expiring = lines[lines["line_maturity"] <= add_months(on, 12)]
+    for _, line in expiring.iterrows():
+        st.warning(
+            f"{line['bank']}: line of {eur_m(line['limit'])} matures on "
+            f"{line['line_maturity']:%d %b %Y}. Start the renewal now."
+        )
+    shortfall = first_shortfall(projection, "headroom_full")
+    if shortfall:
+        st.error(f"If all pipeline orders are won, guarantee lines run out in {shortfall}.")
+
+    left, right = st.columns(2)
+    with left:
+        st.plotly_chart(
+            guarantee_utilisation_chart(table, GUARANTEE_LABELS), use_container_width=True
+        )
+    with right:
+        st.plotly_chart(guarantee_capacity_chart(projection), use_container_width=True)
+
+    left, right = st.columns(2)
+    with left:
+        st.plotly_chart(
+            guarantee_expiry_chart(expiry_profile(guarantees, on), GUARANTEE_LABELS),
+            use_container_width=True,
+        )
+    with right:
+        st.markdown("**Pipeline: new guarantees for expected orders**")
+        pipe = allocation.copy()
+        pipe["type"] = pipe["guarantee_type"].map(GUARANTEE_LABELS)
+        pipe[["amount", "unallocated"]] /= 1e6
+        st.dataframe(
+            pipe[
+                [
+                    "programme",
+                    "type",
+                    "amount",
+                    "probability",
+                    "expiry_date",
+                    "banks",
+                    "unallocated",
+                ]
+            ],
+            hide_index=True,
+            use_container_width=True,
+            column_config={
+                "programme": "Programme",
+                "type": "Type",
+                "amount": st.column_config.NumberColumn("EUR m", format="%.0f"),
+                "probability": st.column_config.NumberColumn("P(win)", format="percent"),
+                "expiry_date": "Runs until",
+                "banks": "Placed with",
+                "unallocated": st.column_config.NumberColumn("Not placeable (m)", format="%.0f"),
+            },
+        )
+
+    st.subheader("Lines per bank")
+    view = table.reset_index()
+    view[["limit", "used", "headroom", "annual_fee"]] /= 1e6
+    st.dataframe(
+        view[
+            [
+                "bank",
+                "limit",
+                "used",
+                "headroom",
+                "utilisation",
+                "fee_bps",
+                "annual_fee",
+                "line_maturity",
+            ]
+        ],
+        hide_index=True,
+        use_container_width=True,
+        column_config={
+            "bank": "Bank / insurer",
+            "limit": st.column_config.NumberColumn("Limit (m)", format="%.0f"),
+            "used": st.column_config.NumberColumn("Used (m)", format="%.0f"),
+            "headroom": st.column_config.NumberColumn("Free (m)", format="%.0f"),
+            "utilisation": st.column_config.ProgressColumn(
+                "Utilisation", format="percent", min_value=0, max_value=1
+            ),
+            "fee_bps": st.column_config.NumberColumn("Fee (bp p.a.)", format="%d"),
+            "annual_fee": st.column_config.NumberColumn("Fees p.a. (m)", format="%.2f"),
+            "line_maturity": "Line matures",
+        },
+    )
+    with st.expander(f"All {len(guarantees)} guarantees"):
+        st.dataframe(guarantees, hide_index=True, use_container_width=True)
+
+
 def main() -> None:
     st.set_page_config(page_title="Treasury Cockpit", layout="wide")
     st.title("Corporate Treasury Cockpit")
@@ -591,6 +717,7 @@ def main() -> None:
             "2 · Interest rates",
             "3 · Covenants",
             "4 · Liquidity",
+            "5 · Guarantees",
             *PLANNED_MODULES,
         ]
     )
@@ -602,7 +729,9 @@ def main() -> None:
         covenant_tab(settings)
     with tabs[3]:
         liquidity_tab(settings)
-    for tab, (name, description) in zip(tabs[4:], PLANNED_MODULES.items(), strict=True):
+    with tabs[4]:
+        guarantee_tab(settings)
+    for tab, (name, description) in zip(tabs[5:], PLANNED_MODULES.items(), strict=True):
         with tab:
             st.info(f"**Module {name}** is planned.\n\n{description}")
 
