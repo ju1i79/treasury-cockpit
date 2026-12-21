@@ -35,6 +35,7 @@ def test_has_placeholder_tabs_for_planned_modules(app):
     assert labels[1] == "2 · Interest rates"
     assert labels[2] == "3 · Covenants"
     assert labels[3] == "4 · Liquidity"
+    assert labels[4] == "5 · Guarantees"
     assert len(labels) == 6
 
 
@@ -76,3 +77,9 @@ def test_liquidity_tab_runs_stress_tests(app):
     metrics = {m.label: m.value for m in app.metric}
     assert metrics["Liquidity reserve today"] == "EUR 750m"
     assert "Worst stress: lowest headroom" in metrics
+
+
+def test_guarantee_tab(app):
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Guarantee lines"] == "EUR 1,500m"
+    assert metrics["Used"] == "EUR 779m"

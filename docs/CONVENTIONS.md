@@ -93,6 +93,14 @@ which matters when comparing floating and fixed funding costs.
 * **Stress tests** change the cash plan deterministically; receipts pushed beyond the
   horizon are lost for the forecast.
 
+## Guarantees (Module 5)
+
+* A guarantee uses its line from issue date until (excluding) expiry date.
+* Fees: basis points p.a. on the amount outstanding (no upfront or issuance fees).
+* A line can issue a guarantee only if the line runs at least until the guarantee expires.
+* Guarantees under a matured line stay outstanding but no longer use a live limit.
+* Advance payment guarantees are not reduced with deliveries (conservative).
+
 ## Not yet modelled (planned)
 
 * Margin ratchets linked to Net Debt/EBITDA – Phase 2/3

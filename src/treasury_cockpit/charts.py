@@ -342,3 +342,99 @@ def stress_headroom_chart(forecasts: dict[str, pd.DataFrame], names: dict[str, s
         legend={"orientation": "h", "y": -0.15},
     )
     return fig
+
+
+GUARANTEE_COLORS = {
+    "ADVANCE_PAYMENT": "#1f4e79",
+    "PERFORMANCE": "#6fa8dc",
+    "WARRANTY": "#38761d",
+    "BID": "#e69138",
+    "OTHER": "#999999",
+}
+
+
+def guarantee_utilisation_chart(table: pd.DataFrame, labels: dict[str, str]) -> go.Figure:
+    """Used guarantee amount per bank by type, with the line limit as marker (EUR m)."""
+    banks = list(table["bank"])
+    fig = go.Figure()
+    for gtype, color in GUARANTEE_COLORS.items():
+        if gtype in table.columns:
+            fig.add_bar(
+                y=banks,
+                x=table[gtype] / 1e6,
+                name=labels[gtype],
+                orientation="h",
+                marker_color=color,
+                hovertemplate="%{y}: EUR %{x:,.0f}m<extra>" + labels[gtype] + "</extra>",
+            )
+    fig.add_scatter(
+        y=banks,
+        x=table["limit"] / 1e6,
+        mode="markers",
+        name="Line limit",
+        marker={"symbol": "line-ns", "size": 28, "line": {"width": 3, "color": "#c00000"}},
+        hovertemplate="%{y}: limit EUR %{x:,.0f}m<extra></extra>",
+    )
+    fig.update_layout(
+        barmode="stack",
+        title="Guarantee line utilisation per bank",
+        xaxis_title="EUR m",
+        template="plotly_white",
+        yaxis={"autorange": "reversed"},
+        legend={"orientation": "h", "y": -0.2},
+    )
+    return fig
+
+
+def guarantee_capacity_chart(projection: pd.DataFrame) -> go.Figure:
+    """Existing guarantees plus pipeline versus available line limits (EUR m)."""
+    months = [str(m) for m in projection.index]
+    fig = go.Figure()
+    fig.add_bar(
+        x=months, y=projection["existing"] / 1e6, name="Existing guarantees", marker_color="#1f4e79"
+    )
+    fig.add_bar(
+        x=months,
+        y=projection["pipeline_expected"] / 1e6,
+        name="Pipeline (probability-weighted)",
+        marker_color="#6fa8dc",
+    )
+    fig.add_bar(
+        x=months,
+        y=(projection["pipeline_full"] - projection["pipeline_expected"]) / 1e6,
+        name="Pipeline (if all orders won)",
+        marker_color="#cfe2f3",
+    )
+    fig.add_scatter(
+        x=months,
+        y=projection["limit"] / 1e6,
+        mode="lines",
+        name="Line limits",
+        line={"color": "#c00000", "shape": "hv", "width": 3},
+    )
+    fig.update_layout(
+        barmode="stack",
+        title="Guarantee capacity, next 24 months",
+        yaxis_title="EUR m",
+        template="plotly_white",
+        legend={"orientation": "h", "y": -0.2},
+    )
+    return fig
+
+
+def guarantee_expiry_chart(profile: pd.DataFrame, labels: dict[str, str]) -> go.Figure:
+    """Live guarantees by expiry quarter and type (EUR m); the last bar includes later."""
+    quarters = [str(q) for q in profile.index]
+    quarters[-1] += "+"
+    fig = go.Figure()
+    for gtype, color in GUARANTEE_COLORS.items():
+        if gtype in profile.columns:
+            fig.add_bar(x=quarters, y=profile[gtype] / 1e6, name=labels[gtype], marker_color=color)
+    fig.update_layout(
+        barmode="stack",
+        title="Expiry profile of live guarantees",
+        yaxis_title="EUR m",
+        template="plotly_white",
+        legend={"orientation": "h", "y": -0.2},
+    )
+    return fig

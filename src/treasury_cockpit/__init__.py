@@ -13,6 +13,13 @@ from treasury_cockpit.covenants import (
     simulate,
 )
 from treasury_cockpit.daycount import DayCount, year_fraction
+from treasury_cockpit.guarantees import (
+    allocate_pipeline,
+    capacity_projection,
+    load_guarantees,
+    load_lines,
+    utilisation,
+)
 from treasury_cockpit.hedging import InterestRateSwap, par_swap_rate, swap_pv, swap_schedule
 from treasury_cockpit.instruments import (
     Amortization,
@@ -68,10 +75,12 @@ __all__ = [
     "YieldCurve",
     "accrued_by_month",
     "adjust",
+    "allocate_pipeline",
     "analyse_interest",
     "base_case",
     "build_portfolio_schedule",
     "build_schedule",
+    "capacity_projection",
     "euribor_forward_provider",
     "fit_nss",
     "flat_rate_provider",
@@ -79,6 +88,8 @@ __all__ = [
     "liquidity_forecast",
     "load_covenants",
     "load_curve_csv",
+    "load_guarantees",
+    "load_lines",
     "load_portfolio",
     "maturity_profile",
     "par_swap_rate",
@@ -89,8 +100,9 @@ __all__ = [
     "simulate",
     "swap_pv",
     "swap_schedule",
+    "utilisation",
     "write_interest_report",
     "year_fraction",
 ]
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
