@@ -1,0 +1,9 @@
+instrument_id,name,instrument_type,lender,notional,currency,start_date,maturity_date,rate_type,fixed_rate,index,spread_bps,floor,day_count,frequency,amortization,drawn_amount
+TLA-2025,Term Loan A 2025,TERM_LOAN,Syndicate (Agent: Alpha Bank AG),400000000,EUR,2025-03-31,2030-03-31,FLOATING,,EURIBOR_6M,175,0.0,ACT/360,SEMI_ANNUAL,BULLET,
+RCF-2025,Revolving Credit Facility 2025,RCF,Syndicate (Agent: Alpha Bank AG),500000000,EUR,2025-03-31,2030-03-31,FLOATING,,EURIBOR_3M,125,0.0,ACT/360,QUARTERLY,BULLET,50000000
+SSD-2024-3Y-FIX,Schuldschein 2024 3y fixed,SCHULDSCHEIN,Arranger: Beta Landesbank,75000000,EUR,2024-06-28,2027-06-28,FIXED,0.0395,,,,ACT/ACT ICMA,ANNUAL,BULLET,
+SSD-2024-5Y-FIX,Schuldschein 2024 5y fixed,SCHULDSCHEIN,Arranger: Beta Landesbank,125000000,EUR,2024-06-28,2029-06-28,FIXED,0.0405,,,,ACT/ACT ICMA,ANNUAL,BULLET,
+SSD-2024-5Y-VAR,Schuldschein 2024 5y floating,SCHULDSCHEIN,Arranger: Beta Landesbank,100000000,EUR,2024-06-28,2029-06-28,FLOATING,,EURIBOR_6M,130,0.0,ACT/360,SEMI_ANNUAL,BULLET,
+SSD-2024-7Y-FIX,Schuldschein 2024 7y fixed,SCHULDSCHEIN,Arranger: Beta Landesbank,50000000,EUR,2024-06-28,2031-06-28,FIXED,0.0430,,,,ACT/ACT ICMA,ANNUAL,BULLET,
+BOND-2028,Senior Unsecured Notes 4.75% 2028,BOND,Capital markets (Bookrunners: Gamma/Delta),500000000,EUR,2023-10-10,2028-10-10,FIXED,0.0475,,,,ACT/ACT ICMA,ANNUAL,BULLET,
+ECA-2033,ECA-covered export loan (CIRR),EXPORT_FINANCE,Epsilon Exportbank,120000000,EUR,2023-06-30,2033-06-30,FIXED,0.0380,,,,30E/360,SEMI_ANNUAL,LINEAR,
