@@ -32,6 +32,7 @@ def test_kpis_match_reference_portfolio(app):
 def test_has_placeholder_tabs_for_planned_modules(app):
     labels = [tab.label for tab in app.tabs]
     assert labels[0] == "1 · Financing portfolio"
+    assert labels[1] == "2 · Interest rates"
     assert len(labels) == 6
 
 
@@ -47,3 +48,17 @@ def test_schedule_switches_instrument(app):
     assert not app.exception
     schedule = app.dataframe[1].value
     assert (schedule["principal"] == 6.0).all()
+
+
+def test_interest_tab_shows_kpis(app):
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Floating share of debt"] == "25%"
+    assert metrics["Swap market value"].startswith("EUR")
+
+
+def test_without_swap_floating_share_is_unhedged(app):
+    app.slider(key="swap_notional").set_value(0).run()
+    assert not app.exception
+    metrics = {m.label: m.value for m in app.metric}
+    assert metrics["Floating share of debt"] == "40%"
+    assert metrics["Swap fixed rate"] == "no swap"
